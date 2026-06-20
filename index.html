@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>body { margin: 0; overflow: hidden; background: #000; }</style>
+</head>
+<body>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+// Sahne, Kamera, Renderer
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Oyuncu (Küp)
+const player = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshPhongMaterial({color: 0x00d4ff}));
+player.position.y = 0.5;
+scene.add(player);
+
+// Işıklar
+scene.add(new THREE.AmbientLight(0x404040));
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5, 10, 5);
+scene.add(light);
+
+let lane = 0; // -2, 0, 2
+let stars = 0, level = 1, obstacles = [], starObj = null;
+
+// Kontroller
+window.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowLeft') lane = Math.max(-2, lane - 2);
+    if(e.key === 'ArrowRight') lane = Math.min(2, lane + 2);
+});
+
+function spawnStar() {
+    if(!starObj) {
+        const geo = new THREE.OctahedronGeometry(0.5);
+        starObj = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color: 0xffd700}));
+        starObj.position.set((Math.floor(Math.random()*3)-1)*2, 0.5, -20);
+        scene.add(starObj);
+    }
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    
+    // Oyuncu hareketi
+    player.position.x += (lane - player.position.x) * 0.1;
+    camera.position.set(player.position.x, 2, 5);
+    camera.lookAt(player.position.x, 0, -10);
+
+    // Yıldız yönetimi
+    if(starObj) {
+        starObj.position.z += 0.2;
+        starObj.rotation.y += 0.05;
+        
+        // Yakalama kontrolü
+        if(starObj.position.z > -1 && starObj.position.z < 1 && Math.abs(starObj.position.x - player.position.x) < 0.5) {
+            stars++; scene.remove(starObj); starObj = null;
+            if(stars >= level * 2) { level++; stars = 0; }
+        }
+        // Kaçırıldı mı?
+        if(starObj.position.z > 2) { scene.remove(starObj); starObj = null; }
+    } else { spawnStar(); }
+
+    renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
+
